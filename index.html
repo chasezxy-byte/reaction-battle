@@ -3,100 +3,98 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Universal Reaction Battle</title>
+    <title>Reaction Duel: Siren Edition</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
         :root {
-            --bg: #121212;
-            --card: #1e1e1e;
-            --text: #e0e0e0;
-            --accent: #007aff;
-            --go: #4cd964;
-            --ready: #ffcc00;
-            --danger: #ff3b30;
+            --bg: #050505;
+            --accent: #00d4ff;
+            --p1-color: #ff0055;
+            --p2-color: #00ff88;
         }
 
         body, html {
             margin: 0; padding: 0; height: 100%;
-            font-family: -apple-system, system-ui, sans-serif;
-            background-color: var(--bg); color: var(--text);
+            font-family: 'Orbitron', sans-serif; /* Futuristic feel */
+            background-color: var(--bg); color: white;
             overflow: hidden; touch-action: manipulation;
         }
 
-        /* Setup Interface */
-        #setup-screen {
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            height: 100%; padding: 20px; text-align: center;
+        /* The Siren Animation */
+        @keyframes siren-blink {
+            0% { background-color: #ff0000; }
+            50% { background-color: #0000ff; }
+            100% { background-color: #ff0000; }
         }
 
-        .card {
-            background: var(--card); padding: 30px; border-radius: 20px;
-            width: 100%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        .siren-active {
+            animation: siren-blink 0.15s infinite;
         }
 
-        input {
-            width: 90%; padding: 15px; margin: 15px 0; border-radius: 10px;
-            border: 1px solid #333; background: #2c2c2e; color: white; font-size: 1rem;
+        #scoreboard {
+            position: absolute; top: 0; width: 100%; display: flex;
+            justify-content: space-around; padding: 30px 0;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+            z-index: 20; letter-spacing: 2px;
         }
 
-        button {
-            background: var(--accent); color: white; border: none; padding: 15px 30px;
-            border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 1rem;
-            transition: transform 0.1s;
-        }
+        .score-val { font-size: 3rem; font-weight: 900; text-shadow: 0 0 10px var(--accent); }
 
-        button:active { transform: scale(0.98); }
-
-        /* Game Interface */
-        #game-screen {
-            display: none; height: 100%; width: 100%;
-            flex-direction: column; position: relative;
-        }
-
-        .tap-zone {
-            flex: 1; display: flex; align-items: center; justify-content: center;
-            font-size: 1.5rem; font-weight: 200; letter-spacing: 2px;
-            transition: background 0.05s ease;
-        }
+        #game-screen { display: none; height: 100%; width: 100%; flex-direction: column; }
 
         #status-overlay {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            text-align: center; pointer-events: none; z-index: 10;
-            width: 100%;
+            text-align: center; z-index: 30; width: 100%;
         }
 
-        #status-text {
-            font-size: 3rem; font-weight: 900; text-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        #status-text { 
+            font-size: 5rem; font-weight: 900; 
+            text-shadow: 0 0 20px black;
+            -webkit-text-stroke: 1px white;
         }
 
-        .go-mode { background-color: var(--go) !important; color: black !important; }
-        .ready-mode { background-color: var(--ready) !important; color: black !important; }
-        .hidden { display: none !important; }
+        .tap-zone { flex: 1; opacity: 0.1; transition: opacity 0.1s; }
+        .ready-mode { background-color: #ffcc00; opacity: 1; }
+        .go-mode { background-color: #00ff00; opacity: 1; }
+
+        #setup-screen {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100%; background: radial-gradient(circle, #1a1a1a, #000);
+        }
+
+        button {
+            background: var(--accent); color: black; border: none; padding: 20px 40px;
+            border-radius: 50px; font-weight: bold; font-size: 1.2rem; cursor: pointer;
+            box-shadow: 0 0 15px var(--accent); transition: 0.2s;
+        }
+
+        button:hover { transform: scale(1.05); box-shadow: 0 0 25px var(--accent); }
     </style>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&display=swap" rel="stylesheet">
 </head>
 <body>
 
     <div id="setup-screen">
-        <div class="card">
-            <h1>Reaction Duel</h1>
-            <p>Your ID: <span id="my-id" style="color:var(--accent); font-family: monospace;">...</span></p>
-            <input type="text" id="join-id" placeholder="Friend's ID">
-            <button onclick="connectToPeer()">Connect to Friend</button>
-        </div>
+        <h1 style="font-size: 3rem; margin-bottom: 0;">DUEL</h1>
+        <p style="margin-bottom: 40px; opacity: 0.6;">SIREN EDITION</p>
+        <p>YOUR ID: <span id="my-id" style="color:var(--accent)">...</span></p>
+        <input type="text" id="join-id" placeholder="Friend's ID" style="padding:15px; border-radius:10px; border:none; margin-bottom:20px; text-align:center;">
+        <button onclick="connectToPeer()">INITIATE CONNECTION</button>
     </div>
 
     <div id="game-screen">
-        <div id="zone-1" class="tap-zone">ANY KEY OR TAP</div>
-        
-        <div id="status-overlay">
-            <div id="status-text">WAITING</div>
-            <div id="result-text" style="font-size: 1.5rem; margin-top: 10px;"></div>
+        <div id="scoreboard">
+            <div>HOST <div id="p1-score" class="score-val">0</div></div>
+            <div>GUEST <div id="p2-score" class="score-val">0</div></div>
         </div>
-
-        <div id="zone-2" class="tap-zone">ANY KEY OR TAP</div>
-
-        <div style="position:absolute; bottom:40px; width:100%; display:flex; justify-content:center;">
-             <button id="ready-btn" onclick="sendReady()">READY</button>
+        <div class="tap-zone" id="z1"></div>
+        <div id="status-overlay">
+            <div id="status-text">WAIT</div>
+            <div id="result-text" style="font-size: 1.5rem;"></div>
+        </div>
+        <div class="tap-zone" id="z2"></div>
+        <div style="position:absolute; bottom:10%; width:100%; text-align:center;">
+            <button id="ready-btn" onclick="sendReady()">I AM READY</button>
         </div>
     </div>
 
@@ -104,113 +102,106 @@
         let peer = new Peer();
         let conn;
         let isHost = false;
-        let gameState = { p1Ready: false, p2Ready: false, active: false, startTime: 0 };
+        let scores = { p1: 0, p2: 0 };
+        let state = { active: false, waitingForGo: false, startTime: 0, p1Ready: false, p2Ready: false };
+        let audioCtx;
 
-        // Handle Peer ID generation
-        peer.on('open', id => document.getElementById('my-id').innerText = id);
-
-        // Host receives connection
-        peer.on('connection', c => {
-            conn = c; isHost = true;
-            setupCommunication();
-        });
-
-        // Client initiates connection
-        function connectToPeer() {
-            const id = document.getElementById('join-id').value;
-            if(!id) return alert("Enter an ID");
-            conn = peer.connect(id);
-            isHost = false;
-            setupCommunication();
+        // Sound Generator
+        function playSiren() {
+            if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.5);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 1);
         }
 
-        function setupCommunication() {
-            document.getElementById('setup-screen').classList.add('hidden');
+        peer.on('open', id => document.getElementById('my-id').innerText = id);
+        peer.on('connection', c => { conn = c; isHost = true; startGameUI(); });
+
+        function connectToPeer() {
+            conn = peer.connect(document.getElementById('join-id').value);
+            isHost = false;
+            startGameUI();
+        }
+
+        function startGameUI() {
+            document.getElementById('setup-screen').style.display = 'none';
             document.getElementById('game-screen').style.display = 'flex';
-            
             conn.on('data', data => {
-                if(data.type === 'ready') {
-                    if(isHost) { gameState.p2Ready = true; checkStart(); }
-                    else { updateStatus("HOST READY", ""); }
-                }
+                if(data.type === 'ready') { if(isHost){ state.p2Ready = true; checkStart(); } }
                 if(data.type === 'start') triggerGo(data.delay);
-                if(data.type === 'win') showWinner(data.who, data.time);
-                if(data.type === 'reset') resetUI();
+                if(data.type === 'win') celebrate(data.who, data.time);
             });
         }
 
         function sendReady() {
-            document.getElementById('ready-btn').classList.add('hidden');
-            if(isHost) { 
-                gameState.p1Ready = true; 
-                updateStatus("WAITING FOR P2", "");
-                checkStart(); 
-            } else { 
-                conn.send({type: 'ready'}); 
-                updateStatus("WAITING FOR HOST", "");
-            }
+            document.body.classList.remove('siren-active');
+            document.getElementById('ready-btn').style.display = 'none';
+            if(isHost) { state.p1Ready = true; checkStart(); } 
+            else { conn.send({type:'ready'}); }
         }
 
         function checkStart() {
-            if(gameState.p1Ready && gameState.p2Ready) {
-                const delay = Math.random() * 3000 + 2000;
-                conn.send({type: 'start', delay: delay});
-                triggerGo(delay);
+            if(state.p1Ready && state.p2Ready) {
+                const d = Math.random() * 3000 + 2000;
+                conn.send({type:'start', delay: d});
+                triggerGo(d);
             }
         }
 
-        function updateStatus(main, sub) {
-            document.getElementById('status-text').innerText = main;
-            document.getElementById('result-text').innerText = sub;
-        }
-
         function triggerGo(delay) {
-            updateStatus("PREPARE...", "");
-            const zones = document.querySelectorAll('.tap-zone');
-            zones.forEach(z => z.classList.add('ready-mode'));
-            
+            document.getElementById('status-text').innerText = "WAIT...";
+            document.getElementById('z1').className = 'tap-zone ready-mode';
+            document.getElementById('z2').className = 'tap-zone ready-mode';
+            state.waitingForGo = true;
+
             setTimeout(() => {
-                zones.forEach(z => {
-                    z.classList.remove('ready-mode');
-                    z.classList.add('go-mode');
-                });
-                updateStatus("GO!", "");
-                gameState.startTime = Date.now();
-                gameState.active = true;
+                if(!state.waitingForGo) return;
+                document.getElementById('z1').className = 'tap-zone go-mode';
+                document.getElementById('z2').className = 'tap-zone go-mode';
+                document.getElementById('status-text').innerText = "GO!";
+                state.startTime = Date.now();
+                state.active = true;
             }, delay);
         }
 
-        // --- KEYBOARD & TOUCH LOGIC ---
-        function handleInteraction(e) {
-            if(!gameState.active) return;
+        function celebrate(who, time) {
+            state.active = false;
+            state.waitingForGo = false;
+            playSiren();
+            document.body.classList.add('siren-active');
             
-            // Prevent default behavior (like scrolling or browser shortcuts)
-            if(e.type === 'keydown') e.preventDefault();
+            scores[who]++;
+            document.getElementById('p1-score').innerText = scores.p1;
+            document.getElementById('p2-score').innerText = scores.p2;
+            
+            document.getElementById('status-text').innerText = (who === 'p1' ? 'HOST' : 'GUEST') + " WINS!";
+            document.getElementById('result-text').innerText = time + "ms";
 
-            const reaction = Date.now() - gameState.startTime;
-            gameState.active = false;
-            
-            const playerLabel = isHost ? "PLAYER 1" : "PLAYER 2";
-            conn.send({type: 'win', who: playerLabel, time: reaction});
-            showWinner(playerLabel, reaction);
-        }
-
-        function showWinner(who, time) {
-            gameState.active = false;
-            document.querySelectorAll('.tap-zone').forEach(z => z.classList.remove('go-mode', 'ready-mode'));
-            updateStatus(who + " WINS!", time + "ms");
-            
             setTimeout(() => {
-                document.getElementById('ready-btn').classList.remove('hidden');
-                document.getElementById('ready-btn').innerText = "PLAY AGAIN";
-                gameState.p1Ready = false; 
-                gameState.p2Ready = false;
-            }, 1500);
+                document.getElementById('ready-btn').style.display = 'inline-block';
+                document.getElementById('ready-btn').innerText = "NEXT ROUND";
+                state.p1Ready = false; state.p2Ready = false;
+            }, 3000);
         }
 
-        // Listeners for ANY key and ANY touch
-        window.addEventListener('keydown', handleInteraction);
-        window.addEventListener('touchstart', handleInteraction, {passive: false});
+        function handleIn() {
+            if(!state.active) return;
+            const reaction = Date.now() - state.startTime;
+            const me = isHost ? 'p1' : 'p2';
+            conn.send({type: 'win', who: me, time: reaction});
+            celebrate(me, reaction);
+        }
+
+        window.addEventListener('keydown', handleIn);
+        window.addEventListener('touchstart', handleIn);
     </script>
 </body>
 </html>
