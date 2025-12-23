@@ -3,82 +3,130 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Reaction Duel: Official Judge Edition</title>
+    <title>Reaction Duel: Max Intensity</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #050505;
-            --accent: #00d4ff;
+            --bg: #000;
+            --p1: #ff0055;
+            --p2: #00f2ff;
+            --accent: #facc15;
         }
 
         body, html {
             margin: 0; padding: 0; height: 100%;
-            font-family: 'Orbitron', sans-serif;
+            font-family: 'Rajdhani', sans-serif;
             background-color: var(--bg); color: white;
             overflow: hidden; touch-action: manipulation;
         }
 
-        @keyframes siren-blink {
-            0% { background-color: #ff0000; }
-            50% { background-color: #0000ff; }
-            100% { background-color: #ff0000; }
+        /* SIREN STROBE - Optimized for all screens */
+        @keyframes siren-strobe {
+            0% { background-color: #ff0000; filter: brightness(1.5); }
+            50% { background-color: #0000ff; filter: brightness(1.5); }
+            100% { background-color: #ff0000; filter: brightness(1.5); }
         }
 
-        .siren-active { animation: siren-blink 0.15s infinite; }
+        @keyframes screen-shake {
+            0% { transform: translate(0,0); }
+            25% { transform: translate(5px, 5px); }
+            50% { transform: translate(-5px, -5px); }
+            75% { transform: translate(5px, -5px); }
+            100% { transform: translate(0,0); }
+        }
+
+        .siren-active { 
+            animation: siren-strobe 0.1s infinite !important; 
+        }
+
+        .shake-active {
+            animation: screen-shake 0.1s infinite;
+        }
+
+        /* Layouts */
+        #setup-screen, #final-stats {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100%; text-align: center; background: #050505;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.05); backdrop-filter: blur(15px);
+            padding: 40px; border-radius: 30px; border: 1px solid #333;
+            width: 85%; max-width: 450px;
+        }
 
         #scoreboard {
             position: absolute; top: 0; width: 100%; display: flex;
-            justify-content: space-around; padding: 30px 0;
-            background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
-            z-index: 20;
+            justify-content: space-between; padding: 25px; box-sizing: border-box;
+            z-index: 50;
         }
 
-        .score-val { font-size: 3rem; font-weight: 900; text-shadow: 0 0 10px var(--accent); }
+        .score-box { text-align: center; font-family: 'Orbitron'; }
+        .score-num { font-size: 3.5rem; font-weight: 900; line-height: 1; }
 
-        #game-screen { display: none; height: 100%; width: 100%; flex-direction: column; }
-
+        #game-screen { display: none; height: 100%; width: 100%; flex-direction: column; position: relative; }
+        
         #status-overlay {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            text-align: center; z-index: 30; width: 100%;
+            text-align: center; z-index: 100; width: 100%; pointer-events: none;
         }
 
-        #status-text { font-size: 4rem; font-weight: 900; text-shadow: 0 0 20px black; }
+        #status-text { 
+            font-family: 'Orbitron'; font-size: 6rem; font-weight: 900; 
+            margin: 0; text-shadow: 0 0 30px rgba(0,0,0,1);
+        }
 
-        .tap-zone { flex: 1; opacity: 0.1; transition: opacity 0.1s; }
-        .ready-mode { background-color: #ffcc00; opacity: 1; }
+        .tap-zone { flex: 1; opacity: 0.1; }
+        .ready-mode { background-color: var(--accent); opacity: 0.9; }
         .go-mode { background-color: #00ff00; opacity: 1; }
 
         button {
-            background: var(--accent); color: black; border: none; padding: 20px 40px;
-            border-radius: 50px; font-weight: bold; font-size: 1.2rem; cursor: pointer;
-            box-shadow: 0 0 15px var(--accent);
+            background: #fff; color: #000; border: none; padding: 20px 45px;
+            border-radius: 15px; font-weight: 900; font-family: 'Orbitron';
+            cursor: pointer; letter-spacing: 2px;
         }
 
-        #setup-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
+        .hidden { display: none !important; }
     </style>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&display=swap" rel="stylesheet">
 </head>
 <body>
 
     <div id="setup-screen">
-        <h1>DUEL</h1>
-        <p>ID: <span id="my-id" style="color:var(--accent)">...</span></p>
-        <input type="text" id="join-id" placeholder="Friend's ID" style="padding:10px; margin-bottom:10px;">
-        <button onclick="connectToPeer()">CONNECT</button>
+        <div class="card">
+            <h1 style="font-family:'Orbitron'; font-size: 2.5rem; margin-bottom:10px;">SYSTEM START</h1>
+            <p style="opacity:0.5">ESTABLISH PEER CONNECTION</p>
+            <p>MY ID: <span id="my-id" style="color:var(--p2); font-weight:bold;">...</span></p>
+            <input type="text" id="join-id" placeholder="ENTER OPPONENT ID" style="width:100%; padding:15px; background:#000; border:1px solid #444; color:white; border-radius:10px; margin-bottom:20px; text-align:center;">
+            <button onclick="connectToPeer()">CONNECT</button>
+        </div>
+    </div>
+
+    <div id="final-stats" class="hidden">
+        <div class="card">
+            <h1 id="winner-declaration" style="font-family:'Orbitron'; font-size:3rem; color:var(--accent);"></h1>
+            <p id="match-summary" style="font-size:1.5rem; margin-bottom:30px;"></p>
+            <button onclick="location.reload()">REMATCH</button>
+        </div>
     </div>
 
     <div id="game-screen">
         <div id="scoreboard">
-            <div>HOST <div id="p1-score" class="score-val">0</div></div>
-            <div>GUEST <div id="p2-score" class="score-val">0</div></div>
+            <div class="score-box" style="color:var(--p1)">HOST<div id="p1-score" class="score-num">0</div></div>
+            <div class="score-box" style="color:var(--p2)">GUEST<div id="p2-score" class="score-num">0</div></div>
         </div>
+
         <div class="tap-zone" id="z1"></div>
         <div id="status-overlay">
-            <div id="status-text">WAIT</div>
-            <div id="result-text" style="font-size: 1.5rem;"></div>
+            <h2 id="status-text">...</h2>
+            <div id="sub-stats" style="font-size: 1.5rem; font-weight:bold; margin-top:10px; display:none;">
+                <span id="p1-res" style="color:var(--p1)"></span> <span style="opacity:0.5">vs</span> <span id="p2-res" style="color:var(--p2)"></span>
+                <div id="gap-val" style="color:var(--accent); font-size:1.1rem; margin-top:10px;"></div>
+            </div>
         </div>
         <div class="tap-zone" id="z2"></div>
-        <div style="position:absolute; bottom:10%; width:100%; text-align:center;">
+
+        <div style="position:absolute; bottom:10%; width:100%; text-align:center; z-index:200;">
             <button id="ready-btn" onclick="sendReady()">READY</button>
         </div>
     </div>
@@ -91,41 +139,42 @@
         let state = { active: false, startTime: 0, p1Ready: false, p2Ready: false, p1Time: null, p2Time: null };
         let audioCtx;
 
-        function playSiren() {
+        function playSirenSound() {
             if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
             osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(440, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.3);
+            osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.1);
+            osc.frequency.linearRampToValueAtTime(400, audioCtx.currentTime + 0.2);
             osc.connect(gain); gain.connect(audioCtx.destination);
-            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-            osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
         }
 
         peer.on('open', id => document.getElementById('my-id').innerText = id);
-        peer.on('connection', c => { conn = c; isHost = true; startGameUI(); });
+        peer.on('connection', c => { conn = c; isHost = true; initUI(); });
 
         function connectToPeer() {
             conn = peer.connect(document.getElementById('join-id').value);
-            isHost = false;
-            startGameUI();
+            isHost = false; initUI();
         }
 
-        function startGameUI() {
-            document.getElementById('setup-screen').style.display = 'none';
+        function initUI() {
+            document.getElementById('setup-screen').classList.add('hidden');
             document.getElementById('game-screen').style.display = 'flex';
             conn.on('data', data => {
                 if(data.type === 'ready') { if(isHost){ state.p2Ready = true; checkStart(); } }
                 if(data.type === 'start') triggerGo(data.delay);
-                if(data.type === 'click' && isHost) handleGuestClick(data.time);
-                if(data.type === 'final-result') showResult(data.winner, data.time);
+                if(data.type === 'click' && isHost) { state.p2Time = data.time; judge(); }
+                if(data.type === 'result') showResult(data);
             });
         }
 
         function sendReady() {
-            document.body.classList.remove('siren-active');
-            document.getElementById('ready-btn').style.display = 'none';
+            document.body.className = '';
+            document.getElementById('ready-btn').classList.add('hidden');
+            document.getElementById('sub-stats').style.display = 'none';
             state.p1Time = null; state.p2Time = null;
             if(isHost) { state.p1Ready = true; checkStart(); } 
             else { conn.send({type:'ready'}); }
@@ -140,11 +189,11 @@
         }
 
         function triggerGo(delay) {
-            document.getElementById('status-text').innerText = "WAIT...";
+            document.getElementById('status-text').innerText = "WAIT";
             document.querySelectorAll('.tap-zone').forEach(z => z.className = 'tap-zone ready-mode');
             setTimeout(() => {
                 document.querySelectorAll('.tap-zone').forEach(z => z.className = 'tap-zone go-mode');
-                document.getElementById('status-text').innerText = "GO!";
+                document.getElementById('status-text').innerText = "HIT!";
                 state.startTime = Date.now();
                 state.active = true;
             }, delay);
@@ -152,58 +201,51 @@
 
         function handleIn() {
             if(!state.active) return;
-            const reaction = Date.now() - state.startTime;
+            const ms = Date.now() - state.startTime;
             state.active = false; 
-
-            if(isHost) {
-                state.p1Time = reaction;
-                judgeWinner();
-            } else {
-                conn.send({type: 'click', time: reaction});
-            }
+            if(isHost) { state.p1Time = ms; judge(); } 
+            else { conn.send({type: 'click', time: ms}); }
         }
 
-        function handleGuestClick(time) {
-            state.p2Time = time;
-            judgeWinner();
+        function judge() {
+            if(state.p1Time !== null && state.p2Time !== null) { finalize(); }
+            else { setTimeout(() => { if(state.p1Time || state.p2Time) finalize(); }, 400); }
         }
 
-        function judgeWinner() {
-            // Wait for both times to arrive or end round if one is much faster
-            // For reaction games, usually the first signal to arrive at the Host wins.
-            if(state.p1Time !== null && state.p2Time !== null) {
-                const winner = state.p1Time < state.p2Time ? 'p1' : 'p2';
-                const winTime = winner === 'p1' ? state.p1Time : state.p2Time;
-                broadcastResult(winner, winTime);
-            } else if (isHost && state.p1Time !== null) {
-                // If Host clicked, wait a tiny bit for Guest signal before deciding
-                setTimeout(() => { if(state.p2Time === null) broadcastResult('p1', state.p1Time); }, 100);
-            } else if (isHost && state.p2Time !== null) {
-                setTimeout(() => { if(state.p1Time === null) broadcastResult('p2', state.p2Time); }, 100);
-            }
+        function finalize() {
+            if(!state.startTime) return;
+            state.startTime = 0;
+            const t1 = state.p1Time || 9999;
+            const t2 = state.p2Time || 9999;
+            const winner = t1 < t2 ? 'p1' : 'p2';
+            const payload = { type: 'result', winner, t1, t2, gap: Math.abs(t1-t2) };
+            conn.send(payload);
+            showResult(payload);
         }
 
-        function broadcastResult(winner, time) {
-            if(!state.startTime) return; // Prevent double trigger
-            state.startTime = 0; 
-            const data = {type: 'final-result', winner, time};
-            conn.send(data);
-            showResult(winner, time);
-        }
-
-        function showResult(winner, time) {
-            playSiren();
-            document.body.classList.add('siren-active');
-            scores[winner]++;
+        function showResult(d) {
+            playSirenSound();
+            document.body.className = 'siren-active shake-active';
+            scores[d.winner]++;
             document.getElementById('p1-score').innerText = scores.p1;
             document.getElementById('p2-score').innerText = scores.p2;
-            document.getElementById('status-text').innerText = (winner === 'p1' ? 'HOST' : 'GUEST') + " WINS!";
-            document.getElementById('result-text').innerText = time + "ms";
+            document.getElementById('status-text').innerText = (d.winner === 'p1' ? 'HOST' : 'GUEST') + " WIN";
+            document.getElementById('p1-res').innerText = d.t1 === 9999 ? "LOST" : d.t1 + "ms";
+            document.getElementById('p2-res').innerText = d.t2 === 9999 ? "LOST" : d.t2 + "ms";
+            document.getElementById('gap-val').innerText = "MARGIN: " + d.gap + "ms";
+            document.getElementById('sub-stats').style.display = 'block';
+
             setTimeout(() => {
-                document.getElementById('ready-btn').style.display = 'inline-block';
-                document.getElementById('ready-btn').innerText = "NEXT ROUND";
-                state.p1Ready = false; state.p2Ready = false;
-            }, 2000);
+                document.body.className = '';
+                if(scores.p1 >= 5 || scores.p2 >= 5) {
+                    document.getElementById('game-screen').classList.add('hidden');
+                    document.getElementById('final-stats').classList.remove('hidden');
+                    document.getElementById('winner-declaration').innerText = (scores.p1 >= 5 ? "HOST" : "GUEST") + " ULTIMATE VICTOR";
+                    document.getElementById('match-summary').innerText = `Match Score: ${scores.p1} - ${scores.p2}`;
+                } else {
+                    document.getElementById('ready-btn').classList.remove('hidden');
+                }
+            }, 3000);
         }
 
         window.addEventListener('keydown', handleIn);
