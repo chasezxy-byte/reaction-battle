@@ -3,39 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Reaction Duel: Siren Edition</title>
+    <title>Reaction Duel: Official Judge Edition</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
         :root {
             --bg: #050505;
             --accent: #00d4ff;
-            --p1-color: #ff0055;
-            --p2-color: #00ff88;
         }
 
         body, html {
             margin: 0; padding: 0; height: 100%;
-            font-family: 'Orbitron', sans-serif; /* Futuristic feel */
+            font-family: 'Orbitron', sans-serif;
             background-color: var(--bg); color: white;
             overflow: hidden; touch-action: manipulation;
         }
 
-        /* The Siren Animation */
         @keyframes siren-blink {
             0% { background-color: #ff0000; }
             50% { background-color: #0000ff; }
             100% { background-color: #ff0000; }
         }
 
-        .siren-active {
-            animation: siren-blink 0.15s infinite;
-        }
+        .siren-active { animation: siren-blink 0.15s infinite; }
 
         #scoreboard {
             position: absolute; top: 0; width: 100%; display: flex;
             justify-content: space-around; padding: 30px 0;
             background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
-            z-index: 20; letter-spacing: 2px;
+            z-index: 20;
         }
 
         .score-val { font-size: 3rem; font-weight: 900; text-shadow: 0 0 10px var(--accent); }
@@ -47,39 +42,29 @@
             text-align: center; z-index: 30; width: 100%;
         }
 
-        #status-text { 
-            font-size: 5rem; font-weight: 900; 
-            text-shadow: 0 0 20px black;
-            -webkit-text-stroke: 1px white;
-        }
+        #status-text { font-size: 4rem; font-weight: 900; text-shadow: 0 0 20px black; }
 
         .tap-zone { flex: 1; opacity: 0.1; transition: opacity 0.1s; }
         .ready-mode { background-color: #ffcc00; opacity: 1; }
         .go-mode { background-color: #00ff00; opacity: 1; }
 
-        #setup-screen {
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            height: 100%; background: radial-gradient(circle, #1a1a1a, #000);
-        }
-
         button {
             background: var(--accent); color: black; border: none; padding: 20px 40px;
             border-radius: 50px; font-weight: bold; font-size: 1.2rem; cursor: pointer;
-            box-shadow: 0 0 15px var(--accent); transition: 0.2s;
+            box-shadow: 0 0 15px var(--accent);
         }
 
-        button:hover { transform: scale(1.05); box-shadow: 0 0 25px var(--accent); }
+        #setup-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
     </style>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&display=swap" rel="stylesheet">
 </head>
 <body>
 
     <div id="setup-screen">
-        <h1 style="font-size: 3rem; margin-bottom: 0;">DUEL</h1>
-        <p style="margin-bottom: 40px; opacity: 0.6;">SIREN EDITION</p>
-        <p>YOUR ID: <span id="my-id" style="color:var(--accent)">...</span></p>
-        <input type="text" id="join-id" placeholder="Friend's ID" style="padding:15px; border-radius:10px; border:none; margin-bottom:20px; text-align:center;">
-        <button onclick="connectToPeer()">INITIATE CONNECTION</button>
+        <h1>DUEL</h1>
+        <p>ID: <span id="my-id" style="color:var(--accent)">...</span></p>
+        <input type="text" id="join-id" placeholder="Friend's ID" style="padding:10px; margin-bottom:10px;">
+        <button onclick="connectToPeer()">CONNECT</button>
     </div>
 
     <div id="game-screen">
@@ -94,7 +79,7 @@
         </div>
         <div class="tap-zone" id="z2"></div>
         <div style="position:absolute; bottom:10%; width:100%; text-align:center;">
-            <button id="ready-btn" onclick="sendReady()">I AM READY</button>
+            <button id="ready-btn" onclick="sendReady()">READY</button>
         </div>
     </div>
 
@@ -103,23 +88,19 @@
         let conn;
         let isHost = false;
         let scores = { p1: 0, p2: 0 };
-        let state = { active: false, waitingForGo: false, startTime: 0, p1Ready: false, p2Ready: false };
+        let state = { active: false, startTime: 0, p1Ready: false, p2Ready: false, p1Time: null, p2Time: null };
         let audioCtx;
 
-        // Sound Generator
         function playSiren() {
             if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
             osc.type = 'sawtooth';
             osc.frequency.setValueAtTime(440, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.5);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
+            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.3);
+            osc.connect(gain); gain.connect(audioCtx.destination);
             gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 1);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.5);
         }
 
         peer.on('open', id => document.getElementById('my-id').innerText = id);
@@ -137,13 +118,15 @@
             conn.on('data', data => {
                 if(data.type === 'ready') { if(isHost){ state.p2Ready = true; checkStart(); } }
                 if(data.type === 'start') triggerGo(data.delay);
-                if(data.type === 'win') celebrate(data.who, data.time);
+                if(data.type === 'click' && isHost) handleGuestClick(data.time);
+                if(data.type === 'final-result') showResult(data.winner, data.time);
             });
         }
 
         function sendReady() {
             document.body.classList.remove('siren-active');
             document.getElementById('ready-btn').style.display = 'none';
+            state.p1Time = null; state.p2Time = null;
             if(isHost) { state.p1Ready = true; checkStart(); } 
             else { conn.send({type:'ready'}); }
         }
@@ -158,46 +141,69 @@
 
         function triggerGo(delay) {
             document.getElementById('status-text').innerText = "WAIT...";
-            document.getElementById('z1').className = 'tap-zone ready-mode';
-            document.getElementById('z2').className = 'tap-zone ready-mode';
-            state.waitingForGo = true;
-
+            document.querySelectorAll('.tap-zone').forEach(z => z.className = 'tap-zone ready-mode');
             setTimeout(() => {
-                if(!state.waitingForGo) return;
-                document.getElementById('z1').className = 'tap-zone go-mode';
-                document.getElementById('z2').className = 'tap-zone go-mode';
+                document.querySelectorAll('.tap-zone').forEach(z => z.className = 'tap-zone go-mode');
                 document.getElementById('status-text').innerText = "GO!";
                 state.startTime = Date.now();
                 state.active = true;
             }, delay);
         }
 
-        function celebrate(who, time) {
-            state.active = false;
-            state.waitingForGo = false;
+        function handleIn() {
+            if(!state.active) return;
+            const reaction = Date.now() - state.startTime;
+            state.active = false; 
+
+            if(isHost) {
+                state.p1Time = reaction;
+                judgeWinner();
+            } else {
+                conn.send({type: 'click', time: reaction});
+            }
+        }
+
+        function handleGuestClick(time) {
+            state.p2Time = time;
+            judgeWinner();
+        }
+
+        function judgeWinner() {
+            // Wait for both times to arrive or end round if one is much faster
+            // For reaction games, usually the first signal to arrive at the Host wins.
+            if(state.p1Time !== null && state.p2Time !== null) {
+                const winner = state.p1Time < state.p2Time ? 'p1' : 'p2';
+                const winTime = winner === 'p1' ? state.p1Time : state.p2Time;
+                broadcastResult(winner, winTime);
+            } else if (isHost && state.p1Time !== null) {
+                // If Host clicked, wait a tiny bit for Guest signal before deciding
+                setTimeout(() => { if(state.p2Time === null) broadcastResult('p1', state.p1Time); }, 100);
+            } else if (isHost && state.p2Time !== null) {
+                setTimeout(() => { if(state.p1Time === null) broadcastResult('p2', state.p2Time); }, 100);
+            }
+        }
+
+        function broadcastResult(winner, time) {
+            if(!state.startTime) return; // Prevent double trigger
+            state.startTime = 0; 
+            const data = {type: 'final-result', winner, time};
+            conn.send(data);
+            showResult(winner, time);
+        }
+
+        function showResult(winner, time) {
             playSiren();
             document.body.classList.add('siren-active');
-            
-            scores[who]++;
+            scores[winner]++;
             document.getElementById('p1-score').innerText = scores.p1;
             document.getElementById('p2-score').innerText = scores.p2;
-            
-            document.getElementById('status-text').innerText = (who === 'p1' ? 'HOST' : 'GUEST') + " WINS!";
+            document.getElementById('status-text').innerText = (winner === 'p1' ? 'HOST' : 'GUEST') + " WINS!";
             document.getElementById('result-text').innerText = time + "ms";
-
             setTimeout(() => {
                 document.getElementById('ready-btn').style.display = 'inline-block';
                 document.getElementById('ready-btn').innerText = "NEXT ROUND";
                 state.p1Ready = false; state.p2Ready = false;
-            }, 3000);
-        }
-
-        function handleIn() {
-            if(!state.active) return;
-            const reaction = Date.now() - state.startTime;
-            const me = isHost ? 'p1' : 'p2';
-            conn.send({type: 'win', who: me, time: reaction});
-            celebrate(me, reaction);
+            }, 2000);
         }
 
         window.addEventListener('keydown', handleIn);
